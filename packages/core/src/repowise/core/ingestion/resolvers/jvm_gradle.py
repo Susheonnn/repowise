@@ -359,7 +359,7 @@ def _parse_source_set_edges(script: str, known: set[str]) -> dict[str, list[str]
     """
     edges: dict[str, list[str]] = {}
 
-    def add(source: str, target: str) -> None:
+    def add_edge(source: str, target: str) -> None:
         if not _is_plausible_edge(source, target, known):
             return
         targets = edges.setdefault(source, [])
@@ -375,7 +375,7 @@ def _parse_source_set_edges(script: str, known: set[str]) -> dict[str, list[str]
         if before.endswith("."):
             receiver = _RECEIVER_RE.search(before[-160:])
             if receiver is not None:
-                add(receiver.group(1) or receiver.group(2) or receiver.group(3), target)
+                add_edge(receiver.group(1) or receiver.group(2) or receiver.group(3), target)
             continue
         header = _block_header(script, match.start())
         if header is None or re.search(r"\btasks\b", header):
@@ -383,12 +383,12 @@ def _parse_source_set_edges(script: str, known: set[str]) -> dict[str, list[str]
         for pattern in _BLOCK_HEADERS:
             named = pattern.search(header)
             if named is not None:
-                add(named.group(1), target)
+                add_edge(named.group(1), target)
                 break
 
     for match in _TARGET_RE.finditer(script):
-        add(match.group(1) + "Main", "commonMain")
-        add(match.group(1) + "Test", "commonTest")
+        add_edge(match.group(1) + "Main", "commonMain")
+        add_edge(match.group(1) + "Test", "commonTest")
     return edges
 
 
