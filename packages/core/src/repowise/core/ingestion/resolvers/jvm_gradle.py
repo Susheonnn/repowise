@@ -696,18 +696,12 @@ def _extract_file_info(abs_path: str) -> tuple[str, tuple[str, ...], bool, bool]
 # Index building
 # ---------------------------------------------------------------------------
 
-def build_jvm_gradle_index(
-    repo_path: Path | None,
-    *,
-    prune_nested_git: bool = True,
-    snapshot: Any | None = None,
-    source_map: dict[str, bytes] | None = None,
-) -> JvmGradleIndex:
-    """Walk Gradle config + JVM sources to build the package-resolution index."""
-    index = JvmGradleIndex()
-    if repo_path is None or not repo_path.is_dir():
-        return index
+def _read_settings_modules(repo_path: Path) -> tuple[list[str], dict[str, str]]:
+    """Return (module_names, project_dir_overrides) declared by the repo's settings files.
 
+    A repo with a root build script but no declared modules is a single-module
+    build, reported as one module named ``""``.
+    """
     settings_paths = [repo_path / "settings.gradle.kts", repo_path / "settings.gradle"]
     modules: list[str] = []
     project_dir_overrides: dict[str, str] = {}
@@ -720,6 +714,22 @@ def build_jvm_gradle_index(
         (repo_path / "build.gradle").is_file() or (repo_path / "build.gradle.kts").is_file()
     ):
         modules = [""]
+    return modules, project_dir_overrides
+
+
+def build_jvm_gradle_index(
+    repo_path: Path | None,
+    *,
+    prune_nested_git: bool = True,
+    snapshot: Any | None = None,
+    source_map: dict[str, bytes] | None = None,
+) -> JvmGradleIndex:
+    """Walk Gradle config + JVM sources to build the package-resolution index."""
+    index = JvmGradleIndex()
+    if repo_path is None or not repo_path.is_dir():
+        return index
+
+    modules, project_dir_overrides = _read_settings_modules(repo_path)
 
     resolved_repo = repo_path.resolve()
 
